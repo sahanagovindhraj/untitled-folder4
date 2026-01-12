@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AR Campus Navigator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .screen {
+            display: none;
+            min-height: 100vh;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        /* Welcome Screen */
+        .welcome-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .logo {
+            width: 120px;
+            height: 120px;
+            background: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 60px;
+            margin-bottom: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        h1 {
+            color: white;
+            font-size: 42px;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .subtitle {
+            color: rgba(255,255,255,0.9);
+            font-size: 18px;
+            margin-bottom: 40px;
+            text-align: center;
+        }
+
+        .btn {
+            padding: 15px 40px;
+            border: none;
+            border-radius: 50px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin: 10px;
+            display: inline-block;
+            text-decoration: none;
+        }
+
+        .btn-primary {
+            background: white;
+            color: #667eea;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+        }
+
+        .btn-secondary {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border: 2px solid white;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        /* User Info Screen */
+        .form-container {
+            max-width: 500px;
+            margin: 80px auto;
+            padding: 40px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            animation: slideUp 0.5s ease-out;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(50px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .form-container h2 {
+            color: #333;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        .form-group label {
+            display: block;
+            color: #666;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        /* Dashboard Screen */
+        #dashboardScreen {
+            padding: 20px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .user-info h3 {
+            font-size: 24px;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .user-details {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .dept-tag {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            display: inline-block;
+        }
+
+        .position-tag {
+            background: #10b981;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            display: inline-block;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .icon-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            font-size: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .icon-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .search-bar {
+            margin-bottom: 20px;
+        }
+
+        .search-bar input {
+            width: 100%;
+            padding: 15px 20px;
+            border: none;
+            border-radius: 15px;
+            font-size: 16px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .locations-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        .location-card {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .location-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .location-icon {
+            font-size: 40px;
+            margin-bottom: 15px;
+        }
+
+        .location-card h3 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .location-card p {
+            color: #666;
+            font-size: 14px;
+            margin: 5px 0;
+        }
+
+        /* Navigation Screen */
+        .nav-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .nav-header {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .nav-header h2 {
+            color: #333;
+            font-size: 24px;
+        }
+
+        .map-canvas-container {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        #navCanvas {
+            width: 100%;
+            border: 3px solid #667eea;
+            border-radius: 10px;
+            display: block;
+            background: linear-gradient(to bottom, #e3f2fd 0%, #f3e5f5 100%);
+        }
+
+        .nav-controls {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .direction-controls {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            max-width: 300px;
+            margin: 20px auto;
+        }
+
+        .direction-btn {
+            padding: 15px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 24px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .direction-btn:hover:not(:disabled) {
+            background: #5568d3;
+            transform: scale(1.05);
+        }
+
+        .direction-btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        .nav-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-box {
+            text-align: center;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .stat-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .direction-indicator {
+            text-align: center;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea15 0%, #764ba215 100%);
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+
+        .direction-arrow {
+            font-size: 60px;
+            animation: bounce 1s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .direction-text {
+            font-size: 18px;
+            font-weight: 600;
+            color: #667eea;
+            margin-top: 10px;
+        }
+
+        .arrival-message {
+            text-align: center;
+            padding: 30px;
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            border-radius: 15px;
+            margin: 20px 0;
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        .arrival-message h2 {
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+
+        .btn-stop {
+            background: #ef4444;
+            color: white;
+            width: 100%;
+            padding: 15px;
+            margin-top: 20px;
+        }
+
+        .btn-stop:hover {
+            background: #dc2626;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: white;
+        }
+
+        .empty-state h2 {
+            font-size: 32px;
+            margin-bottom: 15px;
+        }
+
+        .empty-icon {
+            font-size: 80px;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .locations-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .header {
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            .direction-controls {
+                max-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Welcome Screen -->
+    <div id="welcomeScreen" class="screen active">
+        <div class="welcome-container">
+            <div class="logo">🗺️</div>
+            <h1>AR Campus Navigator</h1>
+            <p class="subtitle">Navigate your campus with step-by-step directions</p>
+            <a href="/map-builder" class="btn btn-primary">🏗️ Build Campus Map First</a>
+            <button class="btn btn-secondary" onclick="showScreen('userInfoScreen')">Continue to Navigation →</button>
+        </div>
+    </div>
+
+    <!-- User Info Screen -->
+    <div id="userInfoScreen" class="screen">
+        <div class="form-container">
+            <h2>👋 Welcome! Tell us about yourself</h2>
+            <form id="userForm">
+                <div class="form-group">
+                    <label>Your Name</label>
+                    <input type="text" id="userName" placeholder="Enter your name" required>
+                </div>
+                <div class="form-group">
+                    <label>Department/Role</label>
+                    <select id="userDepartment" required>
+                        <option value="">Select Department</option>
+                        <option value="Computer Science">Computer Science</option>
+                        <option value="Electronics">Electronics</option>
+                        <option value="Mechanical">Mechanical</option>
+                        <option value="Civil Engineering">Civil Engineering</option>
+                        <option value="Information Technology">IT</option>
+                        <option value="Administration">Administration</option>
+                        <option value="Visitor">Visitor</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>📍 Starting Position (Optional)</label>
+                    <select id="startingPosition">
+                        <option value="default">Main Entrance (Default)</option>
+                        <option value="custom">Custom Position</option>
+                    </select>
+                </div>
+                <div class="form-group" id="customPositionGroup" style="display: none;">
+                    <label>Select Your Current Location</label>
+                    <select id="startingLocation">
+                        <option value="">Choose a location...</option>
+                    </select>
+                    <p style="font-size: 12px; color: #999; margin-top: 5px;">
+                        Or manually set coordinates:
+                    </p>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px;">
+                        <input type="number" id="customX" placeholder="X coordinate" min="0" max="900" step="30">
+                        <input type="number" id="customY" placeholder="Y coordinate" min="0" max="600" step="30">
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Continue →</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Dashboard Screen -->
+    <div id="dashboardScreen" class="screen">
+        <div class="header">
+            <div class="user-info">
+                <h3 id="userNameDisplay">👋 Hello</h3>
+                <div class="user-details">
+                    <span id="userDeptDisplay" class="dept-tag"></span>
+                    <span id="userPositionDisplay" class="position-tag">📍 Main Entrance</span>
+                </div>
+            </div>
+            <div class="header-actions">
+                <a href="/map-builder" class="icon-btn" title="Map Builder">🏗️</a>
+                <a href="/favorites" class="icon-btn" title="Favorites">⭐</a>
+                <a href="/history" class="icon-btn" title="History">🕒</a>
+            </div>
+        </div>
+
+        <div class="search-bar">
+            <input type="text" id="searchInput" placeholder="🔍 Search locations..." oninput="searchLocations()">
+        </div>
+
+        <div class="locations-grid" id="locationsGrid">
+            <div class="empty-state">
+                <div class="empty-icon">📍</div>
+                <h2>No Locations Yet</h2>
+                <p>Build your campus map first to start navigating!</p>
+                <a href="/map-builder" class="btn btn-primary">Build Map</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navigation Screen -->
+    <div id="navigationScreen" class="screen">
+        <div class="nav-container">
+            <div class="nav-header">
+                <h2 id="navTitle">Navigating to...</h2>
+                <button class="btn btn-secondary" onclick="stopNavigation()">← Back</button>
+            </div>
+
+            <div class="map-canvas-container">
+                <canvas id="navCanvas" width="900" height="600"></canvas>
+            </div>
+
+            <div class="nav-controls">
+                <div class="nav-stats">
+                    <div class="stat-box">
+                        <div class="stat-value" id="distanceValue">0</div>
+                        <div class="stat-label">Steps Remaining</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="etaValue">0</div>
+                        <div class="stat-label">Minutes ETA</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="currentPos">0, 0</div>
+                        <div class="stat-label">Current Position</div>
+                    </div>
+                </div>
+
+                <div class="direction-indicator" id="directionIndicator">
+                    <div class="direction-arrow" id="directionArrow">⬆️</div>
+                    <div class="direction-text" id="directionText">Move Forward</div>
+                </div>
+
+                <div id="arrivalMessage" class="arrival-message" style="display: none;">
+                    <h2>🎉 You've Arrived!</h2>
+                    <p>You have reached your destination</p>
+                </div>
+
+                <h3 style="text-align: center; margin-bottom: 15px; color: #333;">Use Arrow Keys or Click Buttons</h3>
+                
+                <div class="direction-controls">
+                    <div></div>
+                    <button class="direction-btn" onclick="moveDirection('UP')" id="btnUp">⬆️</button>
+                    <div></div>
+                    <button class="direction-btn" onclick="moveDirection('LEFT')" id="btnLeft">⬅️</button>
+                    <button class="direction-btn" onclick="moveDirection('DOWN')" id="btnDown">⬇️</button>
+                    <button class="direction-btn" onclick="moveDirection('RIGHT')" id="btnRight">➡️</button>
+                </div>
+
+                <button class="btn btn-stop" onclick="stopNavigation()">🛑 Stop Navigation</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentUser = { name: '', department: '' };
+        let allLocations = [];
+        let currentNavigation = null;
+        let navCanvas, navCtx;
+        let currentPosition = { x: 450, y: 300 }; // Default starting position
+        let userStartPosition = { x: 450, y: 300 }; // User's chosen start position
+
+        const typeIcons = {
+            'library': '📚',
+            'department': '🏫',
+            'admin': '🏢',
+            'sports': '⚽',
+            'food': '🍽️',
+            'venue': '🎭',
+            'parking': '🅿️'
+        };
+
+        const colors = {
+            'department': '#3B82F6',
+            'library': '#8B5CF6',
+            'admin': '#EF4444',
+            'food': '#F59E0B',
+            'sports': '#10B981',
+            'venue': '#EC4899',
+            'parking': '#6B7280'
+        };
+
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(screen => {
+                screen.classList.remove('active');
+            });
+            document.getElementById(screenId).classList.add('active');
+            
+            // Load locations for starting position dropdown when showing user info
+            if (screenId === 'userInfoScreen') {
+                loadStartingLocations();
+            }
+        }
+
+        // Load locations for starting position selection
+        async function loadStartingLocations() {
+            try {
+                const response = await fetch('/api/locations');
+                const locations = await response.json();
+                
+                const select = document.getElementById('startingLocation');
+                select.innerHTML = '<option value="">Choose a location...</option>';
+                
+                locations.forEach(loc => {
+                    const icon = typeIcons[loc.type] || '📍';
+                    const option = document.createElement('option');
+                    option.value = JSON.stringify({x: loc.x, y: loc.y, name: loc.name});
+                    option.textContent = `${icon} ${loc.name}`;
+                    select.appendChild(option);
+                });
+            } catch (error) {
+                console.error('Error loading starting locations:', error);
+            }
+        }
+
+        // Handle starting position selection
+        document.getElementById('startingPosition')?.addEventListener('change', (e) => {
+            const customGroup = document.getElementById('customPositionGroup');
+            if (e.target.value === 'custom') {
+                customGroup.style.display = 'block';
+            } else {
+                customGroup.style.display = 'none';
+            }
+        });
+
+        // Handle starting location selection
+        document.getElementById('startingLocation')?.addEventListener('change', (e) => {
+            if (e.target.value) {
+                const position = JSON.parse(e.target.value);
+                document.getElementById('customX').value = position.x;
+                document.getElementById('customY').value = position.y;
+            }
+        });
+
+        // User Form
+        document.getElementById('userForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const name = document.getElementById('userName').value.trim();
+            const department = document.getElementById('userDepartment').value;
+            const startPosType = document.getElementById('startingPosition').value;
+            
+            if (!name) {
+                alert('⚠️ Please enter your name');
+                return;
+            }
+            
+            if (!department) {
+                alert('⚠️ Please select your department');
+                return;
+            }
+            
+            // Set starting position based on user choice
+            if (startPosType === 'custom') {
+                const customX = document.getElementById('customX').value;
+                const customY = document.getElementById('customY').value;
+                const selectedLocation = document.getElementById('startingLocation').value;
+                
+                if (selectedLocation) {
+                    const position = JSON.parse(selectedLocation);
+                    userStartPosition = { x: position.x, y: position.y };
+                    currentPosition = { x: position.x, y: position.y };
+                } else if (customX && customY) {
+                    userStartPosition = { 
+                        x: parseInt(customX), 
+                        y: parseInt(customY) 
+                    };
+                    currentPosition = { 
+                        x: parseInt(customX), 
+                        y: parseInt(customY) 
+                    };
+                } else {
+                    alert('⚠️ Please select a location or enter custom coordinates');
+                    return;
+                }
+            } else {
+                // Default entrance position
+                userStartPosition = { x: 450, y: 300 };
+                currentPosition = { x: 450, y: 300 };
+            }
+            
+            currentUser = { 
+                name, 
+                department,
+                startPosition: userStartPosition
+            };
+            
+            // Show loading state
+            const submitBtn = e.target.querySelector('button[type="submit"]');
+            const originalText = submitBtn.textContent;
+            submitBtn.textContent = 'Loading...';
+            submitBtn.disabled = true;
+            
+            try {
+                const response = await fetch('/api/user', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(currentUser)
+                });
+                
+                if (!response.ok) {
+                    throw new Error('Failed to save user information');
+                }
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    document.getElementById('userNameDisplay').textContent = `👋 Hello, ${name}`;
+                    document.getElementById('userDeptDisplay').textContent = department;
+                    
+                    // Display starting position
+                    const posDisplay = document.getElementById('userPositionDisplay');
+                    if (startPosType === 'custom') {
+                        const selectedLocation = document.getElementById('startingLocation').value;
+                        if (selectedLocation) {
+                            const position = JSON.parse(selectedLocation);
+                            posDisplay.textContent = `📍 Starting at: ${position.name}`;
+                        } else {
+                            posDisplay.textContent = `📍 Position: (${currentPosition.x}, ${currentPosition.y})`;
+                        }
+                    } else {
+                        posDisplay.textContent = '📍 Main Entrance';
+                    }
+                    
+                    await loadLocations();
+                    showScreen('dashboardScreen');
+                } else {
+                    throw new Error('Server returned error');
+                }
+                
+            } catch (error) {
+                console.error('Error saving user:', error);
+                alert('❌ Error saving user information. Please check your connection and try again.');
+                
+                // Restore button
+                submitBtn.textContent = originalText;
+                submitBtn.disabled = false;
+            }
+        });
+
+        // Load Locations
+        async function loadLocations() {
+            try {
+                const response = await fetch('/api/locations');
+                allLocations = await response.json();
+                displayLocations(allLocations);
+            } catch (error) {
+                console.error('Error loading locations:', error);
+            }
+        }
+
+        // Display Locations
+        function displayLocations(locations) {
+            const grid = document.getElementById('locationsGrid');
+            
+            if (locations.length === 0) {
+                grid.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">📍</div>
+                        <h2>No Locations Yet</h2>
+                        <p>Build your campus map first to start navigating!</p>
+                        <a href="/map-builder" class="btn btn-primary">Build Map</a>
+                    </div>
+                `;
+                return;
+            }
+            
+            grid.innerHTML = '';
+            
+            locations.forEach(location => {
+                const card = document.createElement('div');
+                card.className = 'location-card';
+                card.onclick = () => startNavigation(location);
+                
+                const icon = typeIcons[location.type] || '📍';
+                
+                card.innerHTML = `
+                    <div class="location-icon">${icon}</div>
+                    <h3>${location.name}</h3>
+                    <p>🕒 ${location.hours || 'N/A'}</p>
+                    <p>📞 ${location.phone || 'N/A'}</p>
+                    <p style="color: #999; margin-top: 10px;">${location.description || ''}</p>
+                `;
+                
+                grid.appendChild(card);
+            });
+        }
+
+        // Search Locations
+        function searchLocations() {
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            const filtered = allLocations.filter(loc => 
+                loc.name.toLowerCase().includes(query) ||
+                loc.type.toLowerCase().includes(query)
+            );
+            displayLocations(filtered);
+        }
+
+        // Start Navigation
+        async function startNavigation(location) {
+            try {
+                const response = await fetch('/api/navigate/start', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        destination_id: location.id,
+                        current_x: currentPosition.x,
+                        current_y: currentPosition.y
+                    })
+                });
+                
+                const navData = await response.json();
+                
+                if (!navData.success) {
+                    alert('Error starting navigation');
+                    return;
+                }
+                
+                currentNavigation = {
+                    ...navData,
+                    destination: location
+                };
+                
+                document.getElementById('navTitle').textContent = `Navigating to ${location.name}`;
+                document.getElementById('currentPos').textContent = `${currentPosition.x}, ${currentPosition.y}`;
+                updateNavigationUI(navData);
+                
+                showScreen('navigationScreen');
+                initializeCanvas();
+                drawNavigationMap();
+                
+            } catch (error) {
+                console.error('Navigation error:', error);
+                alert('Error starting navigation. Please try again.');
+            }
+        }
+
+        // Initialize Canvas
+        function initializeCanvas() {
+            navCanvas = document.getElementById('navCanvas');
+            navCtx = navCanvas.getContext('2d');
+        }
+
+        // Draw Navigation Map
+        function drawNavigationMap() {
+            if (!navCtx || !currentNavigation) return;
+            
+            const canvas = navCanvas;
+            const ctx = navCtx;
+            
+            // Clear canvas
+            ctx.fillStyle = '#e3f2fd';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw grid
+            ctx.strokeStyle = '#d1d5db';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < canvas.width; i += 50) {
+                ctx.beginPath();
+                ctx.moveTo(i, 0);
+                ctx.lineTo(i, canvas.height);
+                ctx.stroke();
+            }
+            for (let i = 0; i < canvas.height; i += 50) {
+                ctx.beginPath();
+                ctx.moveTo(0, i);
+                ctx.lineTo(canvas.width, i);
+                ctx.stroke();
+            }
+            
+            // Draw path line
+            const dest = currentNavigation.destination;
+            ctx.strokeStyle = '#667eea';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([10, 5]);
+            ctx.beginPath();
+            ctx.moveTo(currentPosition.x, currentPosition.y);
+            ctx.lineTo(dest.x, dest.y);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            
+            // Draw destination
+            ctx.fillStyle = colors[dest.type] || '#667eea';
+            ctx.beginPath();
+            ctx.arc(dest.x, dest.y, 20, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 24px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('🎯', dest.x, dest.y);
+            
+            // Draw destination label
+            ctx.fillStyle = '#000';
+            ctx.font = 'bold 14px Arial';
+            ctx.fillText(dest.name, dest.x, dest.y + 40);
+            
+            // Draw current position
+            ctx.fillStyle = '#22c55e';
+            ctx.beginPath();
+            ctx.arc(currentPosition.x, currentPosition.y, 15, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.strokeStyle = '#16a34a';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(currentPosition.x, currentPosition.y, 15, 0, Math.PI * 2);
+            ctx.stroke();
+            
+            // Current position marker
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 20px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('📍', currentPosition.x, currentPosition.y);
+        }
+
+        // Update Navigation UI
+        function updateNavigationUI(navData) {
+            document.getElementById('distanceValue').textContent = navData.remaining_steps || navData.steps || 0;
+            document.getElementById('etaValue').textContent = navData.eta_minutes || 0;
+            document.getElementById('currentPos').textContent = `${currentPosition.x}, ${currentPosition.y}`;
+            document.getElementById('directionArrow').textContent = navData.direction_arrow || '⬆️';
+            document.getElementById('directionText').textContent = `Move ${navData.direction || 'FORWARD'}`;
+            
+            // Check if arrived
+            if (navData.arrived) {
+                document.getElementById('directionIndicator').style.display = 'none';
+                document.getElementById('arrivalMessage').style.display = 'block';
+                document.querySelectorAll('.direction-btn').forEach(btn => btn.disabled = true);
+            }
+        }
+
+        // Move in Direction
+        async function moveDirection(direction) {
+            if (!currentNavigation) return;
+            
+            try {
+                const response = await fetch('/api/navigate/move', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        nav_id: currentNavigation.nav_id,
+                        direction: direction
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    currentPosition.x = result.current_x;
+                    currentPosition.y = result.current_y;
+                    
+                    updateNavigationUI(result);
+                    drawNavigationMap();
+                    
+                    if (result.arrived) {
+                        setTimeout(() => {
+                            alert('🎉 Congratulations! You have arrived at your destination!');
+                        }, 500);
+                    }
+                }
+            } catch (error) {
+                console.error('Move error:', error);
+            }
+        }
+
+        // Stop Navigation
+        async function stopNavigation() {
+            if (currentNavigation) {
+                try {
+                    await fetch('/api/navigate/stop', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            nav_id: currentNavigation.nav_id
+                        })
+                    });
+                } catch (error) {
+                    console.error('Stop navigation error:', error);
+                }
+            }
+            
+            currentNavigation = null;
+            // Reset to user's chosen starting position
+            currentPosition = { ...userStartPosition };
+            
+            document.getElementById('directionIndicator').style.display = 'block';
+            document.getElementById('arrivalMessage').style.display = 'none';
+            document.querySelectorAll('.direction-btn').forEach(btn => btn.disabled = false);
+            
+            showScreen('dashboardScreen');
+        }
+
+        // Keyboard controls
+        document.addEventListener('keydown', (e) => {
+            if (document.querySelector('#navigationScreen.active')) {
+                switch(e.key) {
+                    case 'ArrowUp':
+                        e.preventDefault();
+                        moveDirection('UP');
+                        break;
+                    case 'ArrowDown':
+                        e.preventDefault();
+                        moveDirection('DOWN');
+                        break;
+                    case 'ArrowLeft':
+                        e.preventDefault();
+                        moveDirection('LEFT');
+                        break;
+                    case 'ArrowRight':
+                        e.preventDefault();
+                        moveDirection('RIGHT');
+                        break;
+                    case 'Escape':
+                        stopNavigation();
+                        break;
+                }
+            }
+        });
+
+        // Initialize
+        console.log('🚀 AR Campus Navigator loaded successfully!');
+    </script>
+</body>
+</html>

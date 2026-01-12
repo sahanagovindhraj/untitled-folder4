@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Favorites - AR Campus Navigator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            padding: 25px;
+            border-radius: 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 32px;
+        }
+
+        .back-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 50px;
+            font-size: 16px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            transition: all 0.3s;
+        }
+
+        .back-btn:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+
+        .favorites-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 25px;
+        }
+
+        .favorite-card {
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transition: all 0.3s;
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .favorite-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+        }
+
+        .location-icon {
+            font-size: 50px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .favorite-card h3 {
+            color: #333;
+            font-size: 24px;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .favorite-card p {
+            color: #666;
+            font-size: 15px;
+            margin: 10px 0;
+        }
+
+        .card-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-navigate {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-navigate:hover {
+            transform: scale(1.05);
+        }
+
+        .btn-remove {
+            background: #ef4444;
+            color: white;
+        }
+
+        .btn-remove:hover {
+            background: #dc2626;
+        }
+
+        .empty-state {
+            background: white;
+            padding: 60px 40px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .empty-state h2 {
+            color: #333;
+            font-size: 28px;
+            margin-bottom: 15px;
+        }
+
+        .empty-state p {
+            color: #666;
+            font-size: 18px;
+            margin-bottom: 30px;
+        }
+
+        .empty-icon {
+            font-size: 100px;
+            margin-bottom: 30px;
+        }
+
+        @media (max-width: 768px) {
+            .favorites-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>⭐ My Favorites</h1>
+            <a href="/" class="back-btn">← Back</a>
+        </div>
+
+        <div class="favorites-grid" id="favoritesGrid"></div>
+
+        <div class="empty-state" id="emptyState" style="display: none;">
+            <div class="empty-icon">⭐</div>
+            <h2>No Favorites Yet</h2>
+            <p>Start adding your favorite campus locations!</p>
+            <a href="/" class="back-btn">Browse Locations</a>
+        </div>
+    </div>
+
+    <script>
+        const typeIcons = {
+            'library': '📚',
+            'department': '🏫',
+            'admin': '🏢',
+            'sports': '⚽',
+            'food': '🍽️',
+            'venue': '🎭',
+            'parking': '🅿️'
+        };
+
+        async function loadFavorites() {
+            try {
+                const response = await fetch('/api/favorites');
+                const favorites = await response.json();
+                
+                const grid = document.getElementById('favoritesGrid');
+                const emptyState = document.getElementById('emptyState');
+
+                if (favorites.length === 0) {
+                    grid.style.display = 'none';
+                    emptyState.style.display = 'block';
+                    return;
+                }
+
+                grid.style.display = 'grid';
+                emptyState.style.display = 'none';
+                grid.innerHTML = '';
+
+                favorites.forEach(location => {
+                    const card = document.createElement('div');
+                    card.className = 'favorite-card';
+                    
+                    const icon = typeIcons[location.type] || '📍';
+                    
+                    card.innerHTML = `
+                        <div class="location-icon">${icon}</div>
+                        <h3>${location.name}</h3>
+                        <p>🕒 ${location.hours || 'N/A'}</p>
+                        <p>📞 ${location.phone || 'N/A'}</p>
+                        <p>${location.description || ''}</p>
+                        <div class="card-actions">
+                            <button class="btn btn-navigate" onclick="navigateToLocation(${location.id})">
+                                🧭 Navigate
+                            </button>
+                            <button class="btn btn-remove" onclick="removeFavorite(${location.id})">
+                                🗑️ Remove
+                            </button>
+                        </div>
+                    `;
+                    
+                    grid.appendChild(card);
+                });
+            } catch (error) {
+                console.error('Error loading favorites:', error);
+            }
+        }
+
+        function navigateToLocation(locationId) {
+            window.location.href = `/?navigate=${locationId}`;
+        }
+
+        async function removeFavorite(locationId) {
+            if (!confirm('Remove from favorites?')) return;
+
+            try {
+                const response = await fetch('/api/favorites/remove', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ location_id: locationId })
+                });
+                
+                const data = await response.json();
+                if (data.success) {
+                    loadFavorites();
+                }
+            } catch (error) {
+                console.error('Error removing favorite:', error);
+            }
+        }
+
+        window.addEventListener('load', loadFavorites);
+    </script>
+</body>
+</html>

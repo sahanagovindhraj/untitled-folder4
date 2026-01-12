@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Campus Map Builder</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1500px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+        }
+
+        .header-btn {
+            background: white;
+            color: #667eea;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 50px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            transition: all 0.3s;
+        }
+
+        .header-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 30px;
+            padding: 30px;
+        }
+
+        .map-section {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .canvas-wrapper {
+            border: 3px solid #667eea;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+            cursor: crosshair;
+            background: linear-gradient(to bottom, #e3f2fd 0%, #f3e5f5 100%);
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-direction {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-direction:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+
+        .btn-reset {
+            background: #ef4444;
+            color: white;
+        }
+
+        .btn-reset:hover {
+            background: #dc2626;
+        }
+
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .panel {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            border: 2px solid #e9ecef;
+        }
+
+        .panel h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #333;
+            font-weight: 600;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e9ecef;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn-primary {
+            background: #10b981;
+            color: white;
+            width: 100%;
+            padding: 15px;
+        }
+
+        .btn-primary:hover {
+            background: #059669;
+        }
+
+        .status-panel {
+            background: linear-gradient(135deg, #667eea15 0%, #764ba215 100%);
+            border: 2px solid #667eea;
+        }
+
+        .status-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .status-label {
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .status-value {
+            color: #764ba2;
+            font-weight: 700;
+        }
+
+        .locations-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .location-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            background: white;
+            margin-bottom: 8px;
+            border-radius: 6px;
+            border-left: 4px solid #667eea;
+        }
+
+        .location-info {
+            flex: 1;
+        }
+
+        .location-name {
+            font-weight: 700;
+            color: #333;
+        }
+
+        .location-type {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .btn-delete {
+            background: #ef4444;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .btn-delete:hover {
+            background: #dc2626;
+        }
+
+        @media (max-width: 1024px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏗️ Campus Map Builder</h1>
+            <a href="/" class="header-btn">← Back to Navigator</a>
+        </div>
+
+        <div class="content">
+            <div class="map-section">
+                <div class="canvas-wrapper">
+                    <canvas id="mapCanvas" width="900" height="600"></canvas>
+                </div>
+
+                <div class="controls">
+                    <button class="btn btn-direction" onclick="moveUp()">⬆️ UP</button>
+                    <button class="btn btn-direction" onclick="moveDown()">⬇️ DOWN</button>
+                    <button class="btn btn-direction" onclick="moveLeft()">⬅️ LEFT</button>
+                    <button class="btn btn-direction" onclick="moveRight()">➡️ RIGHT</button>
+                </div>
+            </div>
+
+            <div class="sidebar">
+                <div class="panel status-panel">
+                    <h3>📊 Status</h3>
+                    <div class="status-item">
+                        <span class="status-label">Position:</span>
+                        <span class="status-value" id="posDisplay">X: 450, Y: 300</span>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-label">Locations:</span>
+                        <span class="status-value" id="locCount">0</span>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-label">Steps:</span>
+                        <span class="status-value" id="stepCount">0</span>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <h3>➕ Add Location</h3>
+                    <div class="form-group">
+                        <label>Name:</label>
+                        <input type="text" id="locName" placeholder="e.g., Main Library">
+                    </div>
+                    <div class="form-group">
+                        <label>Type:</label>
+                        <select id="locType">
+                            <option value="department">Department</option>
+                            <option value="library">Library</option>
+                            <option value="admin">Admin Office</option>
+                            <option value="food">Food Court</option>
+                            <option value="sports">Sports Complex</option>
+                            <option value="venue">Auditorium</option>
+                            <option value="parking">Parking</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Description:</label>
+                        <textarea id="locDesc" rows="2"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Phone:</label>
+                        <input type="text" id="locPhone" placeholder="+91-XXX-XXX-XXXX">
+                    </div>
+                    <div class="form-group">
+                        <label>Hours:</label>
+                        <input type="text" id="locHours" placeholder="9 AM - 5 PM">
+                    </div>
+                    <button class="btn btn-primary" onclick="addLocation()">💾 Save Location</button>
+                </div>
+
+                <div class="panel">
+                    <h3>📍 Locations</h3>
+                    <div class="locations-list" id="locationsList">
+                        <p style="color: #999; text-align: center;">No locations added</p>
+                    </div>
+                    <button class="btn btn-reset" onclick="clearAll()" style="width: 100%; margin-top: 10px;">🗑️ Clear All</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('mapCanvas');
+        const ctx = canvas.getContext('2d');
+        const step = 30;
+
+        let currentPos = { x: 450, y: 300 };
+        let locations = [];
+        let stepsTaken = 0;
+
+        const colors = {
+            department: '#3B82F6',
+            library: '#8B5CF6',
+            admin: '#EF4444',
+            food: '#F59E0B',
+            sports: '#10B981',
+            venue: '#EC4899',
+            parking: '#6B7280'
+        };
+
+        function drawMap() {
+            ctx.fillStyle = '#e3f2fd';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Grid
+            ctx.strokeStyle = '#d1d5db';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < canvas.width; i += 50) {
+                ctx.beginPath();
+                ctx.moveTo(i, 0);
+                ctx.lineTo(i, canvas.height);
+                ctx.stroke();
+            }
+            for (let i = 0; i < canvas.height; i += 50) {
+                ctx.beginPath();
+                ctx.moveTo(0, i);
+                ctx.lineTo(canvas.width, i);
+                ctx.stroke();
+            }
+
+            // Draw locations
+            locations.forEach((loc, idx) => {
+                ctx.fillStyle = colors[loc.type];
+                ctx.beginPath();
+                ctx.arc(loc.x, loc.y, 15, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 12px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(idx + 1, loc.x, loc.y);
+
+                ctx.fillStyle = '#000';
+                ctx.font = '10px Arial';
+                ctx.fillText(loc.name.substring(0, 12), loc.x, loc.y + 30);
+            });
+
+            // Current position
+            ctx.fillStyle = '#22c55e';
+            ctx.beginPath();
+            ctx.arc(currentPos.x, currentPos.y, 12, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = '#16a34a';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(currentPos.x, currentPos.y, 12, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+
+        function moveUp() {
+            if (currentPos.y - step >= 0) {
+                currentPos.y -= step;
+                stepsTaken++;
+                updateDisplay();
+                drawMap();
+            }
+        }
+
+        function moveDown() {
+            if (currentPos.y + step <= canvas.height) {
+                currentPos.y += step;
+                stepsTaken++;
+                updateDisplay();
+                drawMap();
+            }
+        }
+
+        function moveLeft() {
+            if (currentPos.x - step >= 0) {
+                currentPos.x -= step;
+                stepsTaken++;
+                updateDisplay();
+                drawMap();
+            }
+        }
+
+        function moveRight() {
+            if (currentPos.x + step <= canvas.width) {
+                currentPos.x += step;
+                stepsTaken++;
+                updateDisplay();
+                drawMap();
+            }
+        }
+
+        async function addLocation() {
+            const name = document.getElementById('locName').value;
+            const type = document.getElementById('locType').value;
+            const desc = document.getElementById('locDesc').value;
+            const phone = document.getElementById('locPhone').value;
+            const hours = document.getElementById('locHours').value;
+
+            if (!name) {
+                alert('Please enter location name');
+                return;
+            }
+
+            const location = {
+                name: name,
+                type: type,
+                description: desc,
+                phone: phone,
+                hours: hours,
+                x: currentPos.x,
+                y: currentPos.y,
+                lat: (13.0827 + (currentPos.x / canvas.width) * 0.01).toFixed(6),
+                lng: (80.2707 + (currentPos.y / canvas.height) * 0.01).toFixed(6)
+            };
+
+            try {
+                const response = await fetch('/api/locations', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(location)
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    locations.push(data.location);
+                    
+                    document.getElementById('locName').value = '';
+                    document.getElementById('locDesc').value = '';
+                    document.getElementById('locPhone').value = '';
+                    document.getElementById('locHours').value = '';
+
+                    updateDisplay();
+                    drawMap();
+                    alert('✅ Location added successfully!');
+                }
+            } catch (error) {
+                console.error('Error adding location:', error);
+                alert('Error adding location. Please try again.');
+            }
+        }
+
+        async function deleteLocation(idx) {
+            if (!confirm('Delete this location?')) return;
+            
+            const location = locations[idx];
+            
+            try {
+                const response = await fetch(`/api/locations/${location.id}`, {
+                    method: 'DELETE'
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    locations.splice(idx, 1);
+                    updateDisplay();
+                    drawMap();
+                }
+            } catch (error) {
+                console.error('Error deleting location:', error);
+            }
+        }
+
+        function updateDisplay() {
+            document.getElementById('posDisplay').textContent = `X: ${currentPos.x}, Y: ${currentPos.y}`;
+            document.getElementById('locCount').textContent = locations.length;
+            document.getElementById('stepCount').textContent = stepsTaken;
+
+            const list = document.getElementById('locationsList');
+            if (locations.length === 0) {
+                list.innerHTML = '<p style="color: #999; text-align: center;">No locations added</p>';
+            } else {
+                list.innerHTML = locations.map((loc, idx) => `
+                    <div class="location-item">
+                        <div class="location-info">
+                            <div class="location-name">${idx + 1}. ${loc.name}</div>
+                            <div class="location-type">${loc.type.toUpperCase()}</div>
+                        </div>
+                        <button class="btn-delete" onclick="deleteLocation(${idx})">Delete</button>
+                    </div>
+                `).join('');
+            }
+        }
+
+        async function clearAll() {
+            if (!confirm('Clear all locations? This cannot be undone.')) return;
+            
+            for (const loc of locations) {
+                try {
+                    await fetch(`/api/locations/${loc.id}`, {
+                        method: 'DELETE'
+                    });
+                } catch (error) {
+                    console.error('Error deleting location:', error);
+                }
+            }
+            
+            locations = [];
+            currentPos = { x: 450, y: 300 };
+            stepsTaken = 0;
+            updateDisplay();
+            drawMap();
+        }
+
+        async function loadExistingLocations() {
+            try {
+                const response = await fetch('/api/locations');
+                locations = await response.json();
+                updateDisplay();
+                drawMap();
+            } catch (error) {
+                console.error('Error loading locations:', error);
+            }
+        }
+
+        // Keyboard controls
+        document.addEventListener('keydown', (e) => {
+            switch(e.key) {
+                case 'ArrowUp':
+                    e.preventDefault();
+                    moveUp();
+                    break;
+                case 'ArrowDown':
+                    e.preventDefault();
+                    moveDown();
+                    break;
+                case 'ArrowLeft':
+                    e.preventDefault();
+                    moveLeft();
+                    break;
+                case 'ArrowRight':
+                    e.preventDefault();
+                    moveRight();
+                    break;
+            }
+        });
+
+        // Initialize
+        loadExistingLocations();
+        updateDisplay();
+        drawMap();
+    </script>
+</body>
+</html>

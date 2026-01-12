@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>History - AR Campus Navigator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            padding: 25px;
+            border-radius: 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 32px;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 50px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+
+        .btn-danger {
+            background: #ef4444;
+        }
+
+        .btn-danger:hover {
+            background: #dc2626;
+        }
+
+        .timeline {
+            position: relative;
+            padding-left: 40px;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 15px;
+            top: 0;
+            bottom: 0;
+            width: 3px;
+            background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .timeline-item {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 25px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            position: relative;
+            animation: slideIn 0.5s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-30px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -33px;
+            top: 30px;
+            width: 15px;
+            height: 15px;
+            background: #667eea;
+            border-radius: 50%;
+            border: 3px solid white;
+            box-shadow: 0 0 0 3px #667eea;
+        }
+
+        .timeline-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .location-info h3 {
+            color: #333;
+            font-size: 22px;
+            margin-bottom: 5px;
+        }
+
+        .timestamp {
+            color: #999;
+            font-size: 14px;
+        }
+
+        .location-details {
+            color: #666;
+            font-size: 15px;
+            line-height: 1.8;
+        }
+
+        .location-details p {
+            margin: 8px 0;
+        }
+
+        .navigate-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 10px 25px;
+            border-radius: 50px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 15px;
+        }
+
+        .navigate-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .empty-state {
+            background: white;
+            padding: 60px 40px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .empty-state h2 {
+            color: #333;
+            font-size: 28px;
+            margin-bottom: 15px;
+        }
+
+        .empty-state p {
+            color: #666;
+            font-size: 18px;
+            margin-bottom: 30px;
+        }
+
+        .empty-icon {
+            font-size: 100px;
+            margin-bottom: 30px;
+        }
+
+        @media (max-width: 768px) {
+            .timeline {
+                padding-left: 30px;
+            }
+
+            .timeline::before {
+                left: 10px;
+            }
+
+            .timeline-item::before {
+                left: -28px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🕒 Navigation History</h1>
+            <div class="header-actions">
+                <button class="btn btn-danger" onclick="clearHistory()">🗑️ Clear</button>
+                <a href="/" class="btn">← Back</a>
+            </div>
+        </div>
+
+        <div class="timeline" id="historyTimeline"></div>
+
+        <div class="empty-state" id="emptyState" style="display: none;">
+            <div class="empty-icon">🕒</div>
+            <h2>No History Yet</h2>
+            <p>Your navigation history will appear here!</p>
+            <a href="/" class="btn">Start Exploring</a>
+        </div>
+    </div>
+
+    <script>
+        const typeIcons = {
+            'library': '📚',
+            'department': '🏫',
+            'admin': '🏢',
+            'sports': '⚽',
+            'food': '🍽️',
+            'venue': '🎭',
+            'parking': '🅿️'
+        };
+
+        async function loadHistory() {
+            try {
+                const response = await fetch('/api/history');
+                const history = await response.json();
+                
+                const timeline = document.getElementById('historyTimeline');
+                const emptyState = document.getElementById('emptyState');
+
+                if (history.length === 0) {
+                    timeline.style.display = 'none';
+                    emptyState.style.display = 'block';
+                    return;
+                }
+
+                timeline.style.display = 'block';
+                emptyState.style.display = 'none';
+                timeline.innerHTML = '';
+
+                history.forEach((item, index) => {
+                    const location = item.location;
+                    const icon = typeIcons[location.type] || '📍';
+                    
+                    const timelineItem = document.createElement('div');
+                    timelineItem.className = 'timeline-item';
+                    timelineItem.style.animationDelay = `${index * 0.1}s`;
+                    
+                    timelineItem.innerHTML = `
+                        <div class="timeline-header">
+                            <div class="location-info">
+                                <h3>${icon} ${location.name}</h3>
+                                <div class="timestamp">📅 ${item.date}</div>
+                            </div>
+                        </div>
+                        <div class="location-details">
+                            <p>🕒 <strong>Hours:</strong> ${location.hours || 'N/A'}</p>
+                            <p>📞 <strong>Phone:</strong> ${location.phone || 'N/A'}</p>
+                            <p>📝 ${location.description || ''}</p>
+                        </div>
+                        <button class="navigate-btn" onclick="navigateAgain(${location.id})">
+                            🧭 Navigate Again
+                        </button>
+                    `;
+                    
+                    timeline.appendChild(timelineItem);
+                });
+            } catch (error) {
+                console.error('Error loading history:', error);
+            }
+        }
+
+        function navigateAgain(locationId) {
+            window.location.href = `/?navigate=${locationId}`;
+        }
+
+        async function clearHistory() {
+            if (!confirm('Clear all history? This cannot be undone.')) return;
+
+            try {
+                const response = await fetch('/api/history/clear', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                
+                const data = await response.json();
+                if (data.success) {
+                    alert('✅ History cleared!');
+                    loadHistory();
+                }
+            } catch (error) {
+                console.error('Error clearing history:', error);
+            }
+        }
+
+        window.addEventListener('load', loadHistory);
+    </script>
+</body>
+</html>
